@@ -1,6 +1,23 @@
+# Dependencies and build output
 node_modules/
 dist/
-.env
-.env.local
+build/
+.pnpm-store/
 *.tsbuildinfo
-work/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS/editor files and logs
+.DS_Store
+*.log
+
+# Scratch files; keep the script required by the documented preview command
+/work/*
+!/work/serve-preview.py
