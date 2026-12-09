@@ -1,0 +1,8 @@
+<!doctype html><html lang="ru"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#245a49"/><title>Trip Together — места для поездки</title></head><body><div id="root"></div><script type="module">
+// The local preview uses the built version on the same origin, preserving localStorage.
+if (import.meta.env.DEV && !location.pathname.startsWith('/dist/')) {
+  location.replace('/dist/' + location.search + location.hash);
+} else {
+  import('/src/main.tsx');
+}
+</script></body></html>
