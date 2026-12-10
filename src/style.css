@@ -77,3 +77,6 @@
   .floating-brand h1 { font-size: 19px; }
   .map-sign-out { padding-inline: 14px; }
 }
+
+.map-back{position:absolute;z-index:1100;bottom:24px;left:24px;}
+@media(max-width:600px){.map-back{bottom:12px;left:12px;}}

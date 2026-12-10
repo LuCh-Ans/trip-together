@@ -1,3 +1,5 @@
+import {useMemo} from 'react';
+import {localRepository} from './repository';
 import {demoUser, type DemoAccount} from './demoUsers';
 import { Button, Select, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useState, type FormEvent } from 'react';
@@ -37,9 +39,10 @@ function setMapAddress(showMap: boolean) {
   history.replaceState(history.state, '', url);
 }
 
-export function MockAccess() {
+export function MockAccess({onCloud}:{onCloud?:()=>void}) {
   const [account,setAccount]=useState<DemoAccount>(()=>sessionAccount()||'primary');
   const user=demoUser(account);
+  const repository=useMemo(()=>localRepository(user.id,user.storageKey),[user.id,user.storageKey]);
   const [screen, setScreen] = useState(initialScreen);
 
   function signIn(event: FormEvent<HTMLFormElement>) {
@@ -60,7 +63,7 @@ export function MockAccess() {
     setScreen('map');
   }
 
-  if (screen === 'map') return <App key={account} user={user} onSignOut={signOut} />;
+  if (screen === 'map') return <App key={account} user={user} repository={repository} onSignOut={signOut} />;
 
   return (
     <main className="access-page">
@@ -79,6 +82,7 @@ export function MockAccess() {
             <Select label="Демопользователь" value={account} allowDeselect={false} onChange={value=>{if(value==='primary'||value==='friend')setAccount(value);}} data={[{value:'primary',label:'Я — demo@example.com'},{value:'friend',label:'Друг — friend@example.com'}]} />
             <TextInput label="Электронная почта" type="email" value={user.email} readOnly />
             <Button variant="filled" onClick={() => setScreen('code')}>Отправить код</Button>
+            {onCloud&&<Button variant="subtle" onClick={onCloud}>Войти в Supabase</Button>}
             <Text c="dimmed" size="sm">Демонстрационный вход. Письма не отправляются.</Text>
           </Stack>
         )}
