@@ -1,3 +1,4 @@
+import {cloudClient,cloudError} from './supabase';
 // Original files live in IndexedDB. Existing inline data URLs remain valid.
 export const PHOTO_DB = 'trip-together-photos';
 export const PHOTO_STORE = 'photos';
@@ -69,6 +70,12 @@ export async function preparePhoto(file:File):Promise<PhotoRecord>{
  }finally{bitmap.close();}
 }
 export async function photoSource(reference:string,thumbnail=false):Promise<{url:string;release:()=>void}>{
+ if(reference.startsWith('cloud:')){
+  const path=reference.slice(6)+(thumbnail?'thumbnail.png':'original');
+  const {data,error}=await cloudClient().storage.from('place-photos').download(path);
+  if(error||!data)throw cloudError(error);
+  const url=URL.createObjectURL(data);return {url,release:()=>URL.revokeObjectURL(url)};
+ }
  if(!isStoredPhoto(reference))return {url:reference,release:()=>{}};
  const record=await getPhotoRecord(reference);
  const url=URL.createObjectURL(thumbnail?record.thumbnail:record.original);

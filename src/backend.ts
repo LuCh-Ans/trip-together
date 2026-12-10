@@ -2,7 +2,7 @@ import {DATA_KEYS} from './demoUsers';
 import {isPhotoReference,isStoredPhoto,preparePhoto,putPhotos,deletePhotos,getPhotoRecord,listPhotoRecords} from './photos';
 export const TRIP = 'moscow';
 export const STORAGE_KEY = 'moscow-trip-v1';
-export type Place = { id: string; author_id: string; author_name: string; title: string; description: string; address?: string; lat: number; lng: number; photos: string[]; trip_id: string };
+export type Place = { id: string; author_id: string; author_name: string; title: string; description: string; address?: string; updated_at?:string; lat: number; lng: number; photos: string[]; trip_id: string };
 export type Vote = {place_id: string; user_id: string; value: number};
 export type Point = {lat: number; lng: number; title?: string; address?: string};
 export type TripState = {places:Place[];votes:Vote[]};

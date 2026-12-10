@@ -1,12 +1,14 @@
+import type {Repository} from './repository';
 import {Button,TextInput,Textarea,FileButton,Input,ActionIcon,Alert,Loader} from '@mantine/core';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {savePlace,errorText,type Place,type Point} from './backend';
+import {errorText,type Place,type Point} from './backend';
 import {Modal} from './Modal';
 import {PhotoImage} from './PhotoImage';
 import {PlaceSearch} from './PlaceSearch';
 import {describePoint} from './geocoding';
 type Photo={path?:string;file?:File;url:string};
-export function Editor({place,point,userId,storageKey,onClose,onSaved,onRelocate,onPointChange,hidden=false}:{place?:Place;point:Point;userId:string;storageKey:string;onClose:()=>void;onSaved:(id:string)=>Promise<void>;onRelocate:()=>void;onPointChange:(p:Point)=>void;hidden?:boolean}){
+export function Editor({place,point,repository,onClose,onSaved,onRelocate,onPointChange,hidden=false}:{place?:Place;point:Point;repository:Repository;onClose:()=>void;onSaved:(id:string)=>Promise<void>;onRelocate:()=>void;onPointChange:(p:Point)=>void;hidden?:boolean}){
+ const clientId=useRef(crypto.randomUUID());
  const localUrls=useRef<string[]>([]);
  const resetFile=useRef<(()=>void)|null>(null);
  const initial=useRef({title:place?.title||point.title||'',description:place?.description||'',address:place?.address||point.address||'',lat:point.lat,lng:point.lng,photos:place?.photos||[]});
@@ -32,9 +34,9 @@ export function Editor({place,point,userId,storageKey,onClose,onSaved,onRelocate
   e.preventDefault();const errors:Record<string,string>={};if(!title.trim())errors.title='Добавьте название';if(!description.trim())errors.description='Добавьте описание';if(!photos.length)errors.photos='Прикрепите хотя бы одну фотографию';setFields(errors);if(Object.keys(errors).length)return;
   setBusy(true);setError('');
   try{
-   const saved=await savePlace({id:place?.id,title,description,address,lat:point.lat,lng:point.lng},photos.map(p=>p.path||p.file!),userId,storageKey);
-   await onSaved(saved.id);
-  }catch(e){setError('Место не сохранено. '+errorText(e))}finally{setBusy(false)}
+   await repository.save({id:place?.id,title,description,address,lat:point.lat,lng:point.lng},photos.map(p=>p.path||p.file!),place?.updated_at,clientId.current);
+   await onSaved(place?.id||clientId.current);
+  }catch(e){setError((repository.kind==='cloud'?'Не удалось подтвердить сохранение. ':'Место не сохранено. ')+errorText(e))}finally{setBusy(false)}
  }
  return <><Modal active={!hidden} title={place?'Редактировать место':'Новое место'} onClose={close} locked={busy} suspended={confirm}>
  <form noValidate onSubmit={save}><fieldset disabled={busy} className="editor-fields"><p className="muted small">Точка на карте: {point.lat.toFixed(5)}, {point.lng.toFixed(5)}</p><Button type="button" onClick={()=>{addressTouched.current=false;onRelocate()}}>Изменить точку на карте</Button>
