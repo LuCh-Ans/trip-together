@@ -21,3 +21,11 @@ build/
 # Scratch files; keep the script required by the documented preview command
 /work/*
 !/work/serve-preview.py
+
+# Private working notes and handoff materials
+/AGENTS.md
+/CLAUDE.md
+/outputs/
+/materials/*.md
+/materials/*.txt
+/private-backups/
