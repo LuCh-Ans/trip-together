@@ -14,11 +14,12 @@ function TripMap({user,trip,onBack,onSignOut}:{user:User;trip:Trip;onBack:()=>vo
 }
 export function CloudAccess({onLocal}:{onLocal:()=>void}){
  const [user,setUser]=useState<User|null>(null),[checking,setChecking]=useState(true),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [authScreen,setAuthScreen]=useState<'login'|'signup'|'sent'>('login'),[repeatPassword,setRepeatPassword]=useState('');
  const [trips,setTrips]=useState<Trip[]>([]),[loadingTrips,setLoadingTrips]=useState(false),[trip,setTrip]=useState<Trip|null>(null),[tripTitle,setTripTitle]=useState(''),[city,setCity]=useState(''),[memberId,setMemberId]=useState(''),[notice,setNotice]=useState('');
  const activeUser=useRef<string|null>(null);
  useEffect(()=>{
   if(!supabase){setChecking(false);return}let active=true;
-  const accept=(next:User|null)=>{if(!active)return;if(activeUser.current!==(next?.id||null)){setTrip(null);setTrips([]);setError('');setNotice('');setPassword('');activeUser.current=next?.id||null}setUser(next);setChecking(false)};
+  const accept=(next:User|null)=>{if(!active)return;if(activeUser.current!==(next?.id||null)){setTrip(null);setTrips([]);setError('');setNotice('');setPassword('');setRepeatPassword('');setAuthScreen('login');activeUser.current=next?.id||null}setUser(next);setChecking(false)};
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>accept(session?.user||null));
   void supabase.auth.getSession().then(({data,error})=>{if(!active)return;if(error){setError(cloudError(error).message);setChecking(false)}else accept(data.session?.user||null)});
   return()=>{active=false;subscription.unsubscribe()};
@@ -36,10 +37,26 @@ export function CloudAccess({onLocal}:{onLocal:()=>void}){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)){setError('Введите электронную почту.');return}
   if(!password){setError('Введите пароль.');return}
   setBusy(true);setError('');
-  try{const {error}=await cloudClient().auth.signInWithPassword({email:address,password});if(error)throw error;setPassword('');tripAddress(null)}
+  try{const {error}=await cloudClient().auth.signInWithPassword({email:address,password});if(error)throw error;setPassword('');setRepeatPassword('');tripAddress(null)}
   catch(e){setError(cloudError(e).message)}finally{setBusy(false)}
  }
- async function signOut(){setBusy(true);setError('');const {error}=await cloudClient().auth.signOut({scope:'local'});if(error){setError(cloudError(error).message);setBusy(false);return false}setTrip(null);setTrips([]);setPassword('');tripAddress(null);setBusy(false);return true}
+ function changeAuth(screen:'login'|'signup'){setAuthScreen(screen);setPassword('');setRepeatPassword('');setError('')}
+ async function register(e:FormEvent){
+  e.preventDefault();if(busy)return;
+  const address=email.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)){setError('Введите электронную почту.');return}
+  if(password.length<8){setError('Пароль должен содержать не менее 8 символов.');return}
+  if(password!==repeatPassword){setError('Пароли не совпадают.');return}
+  setBusy(true);setError('');
+  try{
+   const redirect=new URL(location.href);redirect.hash='';redirect.search='';
+   const {data,error}=await cloudClient().auth.signUp({email:address,password,options:{emailRedirectTo:redirect.href}});
+   if(error)throw error;
+   setEmail(address);setPassword('');setRepeatPassword('');
+   if(data.session){setAuthScreen('login');tripAddress(null)}else setAuthScreen('sent');
+  }catch(e){setError(cloudError(e).message)}finally{setBusy(false)}
+ }
+ async function signOut(){setBusy(true);setError('');const {error}=await cloudClient().auth.signOut({scope:'local'});if(error){setError(cloudError(error).message);setBusy(false);return false}setTrip(null);setTrips([]);setPassword('');setRepeatPassword('');setAuthScreen('login');tripAddress(null);setBusy(false);return true}
  async function createTrip(e:FormEvent){e.preventDefault();if(!tripTitle.trim()||busy)return;const id=user!.id;setBusy(true);setError('');
   try{const {error}=await cloudClient().rpc('create_trip',{p_title:tripTitle.trim(),p_city:city.trim()||null});if(error)throw error;if(activeUser.current!==id)return;setTripTitle('');setCity('');await loadTrips()}catch(e){if(activeUser.current===id)setError(cloudError(e).message)}finally{setBusy(false)}
  }
@@ -48,12 +65,21 @@ export function CloudAccess({onLocal}:{onLocal:()=>void}){
  return <main className="access-page"><header className="access-header"><div className="access-brand"><span className="brand-mark">T&amp;T</span><span>Trip Together</span></div>{user&&<Button disabled={busy} onClick={()=>void signOut()}>Выйти</Button>}</header>
  <Paper className="access-panel" p="xl" radius="xl" withBorder><Stack gap="md">
  {checking?<><Title order={1} size="h2">Проверяем вход…</Title><Loader/></>:!supabase?<><Title order={1} size="h2">Подключение не настроено</Title><Text>Добавьте URL проекта и Publishable key в локальные настройки.</Text><Button onClick={onLocal}>Мои прежние места на этом устройстве</Button></>:!user?<>
- <Title order={1} size="h2">Вход в Trip Together</Title>
- <form onSubmit={signIn}><Stack>
+ <Title order={1} size="h2">{authScreen==='signup'?'Регистрация':authScreen==='sent'?'Подтвердите почту':'Вход в Trip Together'}</Title>
+ {authScreen==='sent'?<>
+ <Text>Проверьте письмо на {email} и перейдите по ссылке подтверждения.</Text>
+ <Text size="sm" c="dimmed">Откройте ссылку в этом же браузере. Если письмо не пришло, проверьте спам. Для уже созданного аккаунта используйте вход.</Text>
+ <Button variant="filled" onClick={()=>changeAuth('login')}>К входу</Button>
+ <Button variant="subtle" onClick={()=>changeAuth('signup')}>Изменить почту</Button>
+ </>:<>
+ <form onSubmit={authScreen==='signup'?register:signIn}><Stack>
  <TextInput label="Электронная почта" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/>
- <PasswordInput label="Пароль" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} visibilityToggleButtonProps={{'aria-label':'Показать или скрыть пароль'}}/>
- <Button type="submit" variant="filled" loading={busy} disabled={!email.trim()||!password}>Войти</Button>
+ <PasswordInput label="Пароль" autoComplete={authScreen==='signup'?'new-password':'current-password'} required value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} description={authScreen==='signup'?'Не менее 8 символов':undefined} visibilityToggleButtonProps={{'aria-label':'Показать или скрыть пароль'}}/>
+ {authScreen==='signup'&&<PasswordInput label="Повторите пароль" autoComplete="new-password" required value={repeatPassword} onChange={e=>setRepeatPassword(e.target.value)} disabled={busy} visibilityToggleButtonProps={{'aria-label':'Показать или скрыть повтор пароля'}}/>}
+ <Button type="submit" variant="filled" loading={busy} disabled={!email.trim()||!password||(authScreen==='signup'&&!repeatPassword)}>{authScreen==='signup'?'Зарегистрироваться':'Войти'}</Button>
  </Stack></form>
+ <Button variant="subtle" disabled={busy} onClick={()=>changeAuth(authScreen==='signup'?'login':'signup')}>{authScreen==='signup'?'Уже есть аккаунт? Войти':'Создать аккаунт'}</Button>
+ </>}
  <Button variant="subtle" disabled={busy} onClick={onLocal}>Мои прежние места на этом устройстве</Button><Text size="sm" c="dimmed">Старые записи остаются в браузере. Новые поездки сохраняются в Supabase.</Text>
  </>:<>
  <Title order={1} size="h2">Ваши поездки</Title><Text>{user.email}</Text><Text size="sm" style={{overflowWrap:'anywhere'}}>Ваш ID для добавления в поездку: {user.id}</Text>
