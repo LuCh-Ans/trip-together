@@ -30,8 +30,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          # Use the fallback map until the Yandex domain restriction is configured.
-          VITE_YANDEX_MAPS_API_KEY: ''
+          VITE_YANDEX_MAPS_API_KEY: ${{ vars.VITE_YANDEX_MAPS_API_KEY }}
         run: |
           node --input-type=module -e "if (!process.env.VITE_SUPABASE_URL?.startsWith('https://') || !process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_')) throw new Error('Set the Supabase URL and Publishable key in repository Actions variables')"
           pnpm build

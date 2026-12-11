@@ -36,9 +36,11 @@ VITE_YANDEX_MAPS_API_KEY необязателен. Без него исполь�
 
 Ветка выпуска — main. Workflow .github/workflows/pages.yml устанавливает зависимости, выполняет pnpm build и публикует только dist. В Settings → Pages выбран GitHub Actions, окружение github-pages разрешает только main.
 
-Шаг Build получает VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY из repository Actions variables (Settings → Secrets and variables → Actions → Variables). Локальный .env.local на GitHub не загружается. После изменения variables нужно повторно запустить workflow.
+Шаг Build получает VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY и VITE_YANDEX_MAPS_API_KEY из repository Actions variables (Settings → Secrets and variables → Actions → Variables). Локальный .env.local на GitHub не загружается. После изменения variables нужно повторно запустить workflow.
 
-На публичном сайте используется резервная карта OpenStreetMap. Для Яндекса сначала разрешить luch-ans.github.io в кабинете API и передать клиентский ключ шагу Build.
+Основная карта публичного сайта — Яндекс; при ошибке загрузки используется Leaflet/OpenStreetMap. Для существующего ключа JavaScript API в кабинете Яндекса → «Ограничение по HTTP Referer» добавить `luch-ans.github.io` отдельной строкой, без `https://`, пути `/trip-together/` и порта. Сохранить `localhost` для локальной работы. Ограничения могут обновляться до 15 минут. Настройка доменов не требует повторной сборки; смена самого ключа в Actions variables требует нового выпуска.
+
+Ключ JavaScript API является клиентским: он доступен браузеру в сборке. Значение не записывается в исходники и документацию репозитория; область использования ограничивается доменами в кабинете Яндекса. [Документация ограничений](https://yandex.ru/maps-api/docs/js-api/limit.html).
 
 Supabase → Authentication → URL Configuration:
 
