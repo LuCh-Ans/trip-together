@@ -1,6 +1,8 @@
-name: Deploy Trip Together to Pages
+name: CI and GitHub Pages
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -9,13 +11,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: github-pages
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    if: github.ref == 'refs/heads/main'
+  checks:
+    name: Tests, types and build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -26,23 +29,34 @@ jobs:
           version: '11'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Local tests
+        run: pnpm test
+      - name: Typecheck tests and app
+        run: pnpm run test:types
       - name: Build
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_YANDEX_MAPS_API_KEY: ${{ vars.VITE_YANDEX_MAPS_API_KEY }}
+          # PR checks do not need production configuration, including on forks.
+          VITE_SUPABASE_URL: ${{ github.ref == 'refs/heads/main' && vars.VITE_SUPABASE_URL || '' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ github.ref == 'refs/heads/main' && vars.VITE_SUPABASE_PUBLISHABLE_KEY || '' }}
+          VITE_YANDEX_MAPS_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.VITE_YANDEX_MAPS_API_KEY || '' }}
         run: |
-          node --input-type=module -e "if (!process.env.VITE_SUPABASE_URL?.startsWith('https://') || !process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_')) throw new Error('Set the Supabase URL and Publishable key in repository Actions variables')"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            node --input-type=module -e "if (!process.env.VITE_SUPABASE_URL?.startsWith('https://') || !process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_') || !process.env.VITE_YANDEX_MAPS_API_KEY?.trim()) throw new Error('Set VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY and VITE_YANDEX_MAPS_API_KEY in repository Actions variables')"
+          fi
           pnpm build
       - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         with:
           path: dist
 
   deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: build
+    name: Deploy GitHub Pages
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write

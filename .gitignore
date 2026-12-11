@@ -29,3 +29,7 @@ build/
 /materials/*.md
 /materials/*.txt
 /private-backups/
+
+# Local test output
+.vitest/
+coverage/
