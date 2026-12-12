@@ -83,7 +83,7 @@ export function MockAccess({onCloud}:{onCloud?:()=>void}) {
             <TextInput label="Электронная почта" type="email" value={user.email} readOnly />
             <Button variant="filled" onClick={() => setScreen('code')}>Отправить код</Button>
             {onCloud&&<Button variant="subtle" onClick={onCloud}>Войти в Supabase</Button>}
-            <Text c="dimmed" size="sm">Демонстрационный вход. Письма не отправляются.</Text>
+            <Text c="dimmed" size="sm">Демонстрационный вход не защищает данные на этом устройстве. Письма не отправляются.</Text>
           </Stack>
         )}
         {screen === 'code' && (
