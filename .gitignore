@@ -33,3 +33,9 @@ build/
 # Local test output
 .vitest/
 coverage/
+
+# Playwright smoke artifacts and private authentication state
+playwright-report/
+test-results/
+playwright/.auth/
+!.env.smoke.example
