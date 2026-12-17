@@ -23,7 +23,6 @@ build/
 !/work/serve-preview.py
 
 # Private working notes and handoff materials
-/AGENTS.md
 /CLAUDE.md
 /outputs/
 /materials/*.md
